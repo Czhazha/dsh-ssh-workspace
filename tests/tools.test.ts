@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolsService from '@deepseek-ai/dsh-tools'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -16,8 +17,12 @@ function guardReason(denial: string | { readonly reason: string }): string {
 
 async function fixture(mode: SandboxMode = 'workspace-write', outcome = 'allowed-once', connection?: { assertAvailable(): void }) {
   const ctx = new Context()
+  // dsh-system-prompt 0.3 injects sessionProjections and registers section admissions through it.
+  ctx.provide('sessionProjections', { register: async () => ({ dispose: async () => undefined }) })
   const system = await ctx.plugin(SystemPrompt)
   const tools = await ctx.plugin(ToolsService)
+  // dsh-tools 0.3 resolves tool lookups through a root registry a composition must mount.
+  await ctx.plugin(NativeToolRegistry as any)
   const owner = await ctx.plugin({ inject: ['tools', 'systemPrompt'], apply: () => undefined })
   const nativePath = process.platform === 'win32' ? 'Z:\\project' : '/mnt/remote-project'
   const agent = { id: 'remote-test', session: { header: { cwd: nativePath } } } as unknown as Agent
