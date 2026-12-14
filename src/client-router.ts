@@ -64,7 +64,10 @@ const streamError = (failure: any): Error => Object.assign(new Error(failure?.me
 const carrierError = (message: string): Error => Object.assign(new Error(message), { dshRemoteStreamFailure: { kind: 'carrier' } })
 
 export function installBackendRouter(ctx: RouterContext, onCatalog?: (workspaces: WorkspaceView[]) => void): { refresh(force?: boolean): Promise<void>; dispose(): void } | undefined {
-  if (!ctx.connection.openWebSocket || !ctx.connection.reconnect) return
+  // Only logical RPC is essential. openWebSocket and reconnect are optional carriers:
+  // DSH 0.3 exposes rpc.open and does not rely on the legacy WebSocket mux, and its
+  // connection handle may omit either member, which must not disable remote routing.
+  if (typeof ctx.connection?.rpc?.call !== 'function') return
   const rpc = ctx.connection.rpc
   const originalCall = rpc.call.bind(rpc)
   const originalMethod = rpc.call
@@ -75,8 +78,11 @@ export function installBackendRouter(ctx: RouterContext, onCatalog?: (workspaces
   // subscribe through this router. Capture only an already-mounted controller;
   // a normal cold start must not interrupt native Session restoration.
   const preexistingMux = ctx.get('workspaces') ? ctx.get('remote')?.streams : undefined
-  const localMux = new NativeMux(path => ctx.connection.openWebSocket!(path))
-  const localOpen: Open = originalOpen?.bind(rpc) ?? ((_channel, endpoint, payload, signal, uplink) => localMux.open(endpoint, payload, signal, uplink))
+  const localMux = ctx.connection.openWebSocket === undefined ? undefined : new NativeMux(path => ctx.connection.openWebSocket!(path))
+  const localOpen: Open = originalOpen?.bind(rpc) ?? ((_channel, endpoint, payload, signal, uplink) => {
+    if (localMux === undefined) throw carrierError('Local DSH stream carrier is unavailable')
+    return localMux.open(endpoint, payload, signal, uplink)
+  })
   const lifetime = new AbortController()
   let catalogLifetime = new AbortController()
   let sources: string[] = []
@@ -104,7 +110,7 @@ export function installBackendRouter(ctx: RouterContext, onCatalog?: (workspaces
       catalog = key; sources = next
       const previous = catalogLifetime; catalogLifetime = new AbortController()
       previous.abort(carrierError('Remote workspace catalog changed'))
-      if (connectedCatalog) ctx.connection.reconnect!()
+      if (connectedCatalog) ctx.connection.reconnect?.()
     }
   }
   const initialized = refresh().catch(error => { if (!lifetime.signal.aborted) console.error('Remote backend catalog:', error instanceof Error ? error.message : 'unavailable') })
@@ -321,6 +327,6 @@ export function installBackendRouter(ctx: RouterContext, onCatalog?: (workspaces
     // Classify retirement as a carrier change so subscriptions can be reopened.
     rpc.call = originalMethod; rpc.open = originalOpen
     lifetime.abort(carrierError('Remote workspace router replaced'))
-    clearInterval(timer); localMux.close(); restorations.forEach(restore => restore())
+    clearInterval(timer); localMux?.close(); restorations.forEach(restore => restore())
   } }
 }
