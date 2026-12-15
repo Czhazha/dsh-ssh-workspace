@@ -239,6 +239,7 @@ export class RemoteBackends {
         if (this.running.get(id) === running) {
           if (revision === this.registrationRevision.get(id)) this.registrations.set(id, snapshot)
           this.health.set(id, { connectionState: 'connected', checkedAt: Date.now() })
+          await this.syncWorkspaceViews(id, snapshot)
         }
       } catch (error) {
         if (!signal.aborted && !this.blocked(id) && this.running.get(id) === running) this.health.set(id, { connectionState: 'error', checkedAt: Date.now(), connectionError: error instanceof Error ? error.message : '远程后端不可达' })
@@ -249,6 +250,29 @@ export class RemoteBackends {
     const record = this.records.find(row => row.id === id)
     if (!record) throw new Error('Remote project not found')
     await this.publish(records => records.map(row => row.id === id ? { ...row, removedAt: Date.now() } : row))
+  }
+  /**
+   * Keep each stored Workspace view current. Remote Sessions are created and closed while the
+   * tunnel is up, so the view captured when the project was added goes stale; the Client renders
+   * its Workspace list from these records, and a stale view shows a project with no Sessions.
+   */
+  private async syncWorkspaceViews(id: string, snapshot: Map<string, any>): Promise<void> {
+    const changed = (row: BackendProject): boolean => {
+      if (row.backendId !== id || row.removedAt !== undefined) return false
+      const remote = snapshot.get(row.workspaceId)
+      if (remote === undefined) return false
+      const before: string[] = row.workspace?.sessionIds ?? []
+      const after: string[] = remote.sessionIds ?? []
+      return before.length !== after.length
+        || before.some((value, index) => value !== after[index])
+        || row.workspace?.title !== remote.title
+    }
+    if (!this.records.some(row => changed(row))) return
+    await this.publish(records => records.map(row => {
+      if (row.backendId !== id || row.removedAt !== undefined) return row
+      const remote = snapshot.get(row.workspaceId)
+      return remote === undefined ? row : { ...row, workspace: { ...row.workspace, ...remote } }
+    }))
   }
   private publish(change: (records: BackendProject[]) => BackendProject[]): Promise<void> {
     const operation = this.publication.then(async () => {

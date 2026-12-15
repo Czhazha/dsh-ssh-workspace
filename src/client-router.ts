@@ -104,13 +104,21 @@ export function installBackendRouter(ctx: RouterContext, onCatalog?: (workspaces
     const next: string[] = status.sources ?? []
     records = status.workspaces ?? []
     onCatalog?.(records)
-    const key = JSON.stringify([next, records.filter(row => row.backendId).map(row => [row.backendId, row.workspaceId, row.registered])])
+    // Session counts belong in the key: a Workspace whose registered Sessions changed must
+    // re-seed the Client list, even when its identity and registration state did not move.
+    const key = JSON.stringify([next, records.filter(row => row.backendId).map(row => [row.backendId, row.workspaceId, row.registered, (row.workspace?.sessionIds ?? []).length])])
     if (force || key !== catalog) {
       const connectedCatalog = catalog !== ''
       catalog = key; sources = next
       const previous = catalogLifetime; catalogLifetime = new AbortController()
       previous.abort(carrierError('Remote workspace catalog changed'))
-      if (connectedCatalog) ctx.connection.reconnect?.()
+      // A new source must reach the client's Workspace list, which only refreshes when the
+      // connection re-subscribes. reconnect() does that where it exists; on DSH 0.3 the handle
+      // may omit it, so broadcast the same reset the connection itself emits on reconnect.
+      if (connectedCatalog) {
+        if (ctx.connection.reconnect) ctx.connection.reconnect()
+        else ctx.emit?.('connection/reset')
+      }
     }
   }
   const initialized = refresh().catch(error => { if (!lifetime.signal.aborted) console.error('Remote backend catalog:', error instanceof Error ? error.message : 'unavailable') })
