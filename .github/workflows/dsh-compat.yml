@@ -1,7 +1,8 @@
-name: DSH rc.5 locked build and remote smoke
+name: DSH 0.3 locked build and remote smoke
 on:
   push:
-    branches: ['compat/dsh-0.2.2-rc.5', 'main']
+    branches: ['main']
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,8 +25,8 @@ jobs:
       - run: npm pack
       - uses: actions/upload-artifact@v4
         with:
-          name: dsh-ssh-workspaces-rc5-${{ runner.os }}
-          path: dsh-ssh-workspaces-0.4.1.tgz
+          name: dsh-ssh-workspaces-${{ runner.os }}
+          path: dsh-ssh-workspaces-0.5.0.tgz
           if-no-files-found: error
   remote-smoke:
     runs-on: ubuntu-latest
@@ -57,24 +58,24 @@ jobs:
         if: always()
         run: docker rm -f dsh-compat-backend || true
 
-  release-0-4-1:
+  release-0-5-0:
     if: github.repository == 'Czhazha/dsh-ssh-workspace' && github.ref == 'refs/heads/main'
     needs: [check, remote-smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     concurrency:
-      group: release-v0.4.1
+      group: release-v0.5.0
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: dsh-ssh-workspaces-rc5-Windows
+          name: dsh-ssh-workspaces-Windows
           path: release/windows
       - uses: actions/download-artifact@v4
         with:
-          name: dsh-ssh-workspaces-rc5-Linux
+          name: dsh-ssh-workspaces-Linux
           path: release/linux
       - name: Publish fork stable release after all checks pass
         env:
@@ -82,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(node -p "require('./package.json').version")
-          if [ "$version" != "0.4.1" ]; then
+          if [ "$version" != "0.5.0" ]; then
             echo "Not the designated release version; skipping."
             exit 0
           fi
@@ -98,5 +99,5 @@ jobs:
           sha256sum *.tgz > SHA256SUMS.txt
           gh release create "$tag" *.tgz SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "$tag - DSH rc.5 compatibility" \
-            --notes "Czhazha fork of czp0312/dsh-ssh-workspace (MIT). DSH 0.2.2-rc.5 compatibility; direct, passwordless sudo and password-authenticated sudo Docker over SSH. Windows/Linux CI and Docker backend smoke passed; maintainer reports successful real SSH sudo-password use. Desktop/WSL and other authentication configurations not independently verified. Use isolated DSH_HOME for testing. No npm publication."
+            --title "$tag - DSH 0.3.0-rc.1 compatibility" \
+            --notes "Czhazha fork of czp0312/dsh-ssh-workspace (MIT). DSH 0.3.0-rc.1 compatibility (engines.dsh >=0.3.0-rc.1 <0.4.0-0); stay on v0.4.1 for DSH 0.2.2-rc.5. Includes the git-install prepare hook, remote routing fixes and the Client Workspace list refresh fix. Windows/Linux CI and Docker backend smoke passed; maintainer reports real remote DSH 0.3.0-rc.1 validation for adding a project while running and restoring its Session list after reconnect. Desktop/WSL and other authentication configurations are not independently verified. Use isolated DSH_HOME for testing. No npm publication."

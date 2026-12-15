@@ -5,7 +5,7 @@ export const RPC_PREFIX = 'dsh-ssh-workspaces'
 export const PLUGIN_VERSION = manifest.version
 // Last upstream version verified against a real desktop/WSL deployment.
 export const VERIFIED_DSH_VERSION = '0.2.2-rc.1'
-// This fork targets rc.5; real remote compatibility is tested separately in CI.
+// This fork targets the DSH version pinned in devDependencies; real remote compatibility is tested separately in CI.
 export const TARGET_DSH_VERSION = manifest.devDependencies['@deepseek-ai/dsh-tools']
 
 export interface WslTarget {

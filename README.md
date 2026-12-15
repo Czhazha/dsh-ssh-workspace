@@ -113,14 +113,14 @@
 
 ## 安装
 
-**当前 fork 正式版本：0.4.1；适配 DSH 0.2.2-rc.5。** 基于 [czp0312/dsh-ssh-workspace](https://github.com/czp0312/dsh-ssh-workspace)，保留上游 MIT 许可及版权。
+**当前 fork 正式版本：0.5.0；适配 DSH 0.3.0-rc.1（兼容范围 `>=0.3.0-rc.1 <0.4.0-0`）。** 0.4.1 是最后一个支持 DSH 0.2.2-rc.5 的 fork 版本。基于 [czp0312/dsh-ssh-workspace](https://github.com/czp0312/dsh-ssh-workspace)，保留上游 MIT 许可及版权。
 
 - SSH 宿主 Docker 提供普通 Docker（默认）、免密 sudo Docker、sudo 密码认证三种显式方式；不自动提权，不修改 sudoers。
-- Windows/Linux 构建与真实 Docker 后端 CI 已通过（[验收记录](https://github.com/Czhazha/dsh-ssh-workspace/actions/runs/45756695087)）。维护者反馈真实 SSH + sudo 密码环境可用；不代表所有认证方式、桌面客户端或 WSL 均已实机验证。
+- 0.4.1 的 Windows/Linux 构建与真实 Docker 后端 CI 已通过（[验收记录](https://github.com/Czhazha/dsh-ssh-workspace/actions/runs/45756695087)）。维护者反馈真实 SSH + sudo 密码环境可用；0.5.0 在真实远程 DSH 0.3.0-rc.1 上验证了运行中新增项目与会话列表刷新。0.5.0 的发布流水线会在 Windows/Linux CI 与真实 Docker 后端冒烟全部通过后才发布（见 [Actions](https://github.com/Czhazha/dsh-ssh-workspace/actions)）；以上都不代表所有认证方式、桌面客户端或 WSL 均已实机验证。
 - sudo 密码与 SSH 密码独立输入，仅在当前进程内存保留；不支持强制 TTY、MFA 或自定义交互式 PAM。
 - 从 [GitHub Releases](https://github.com/Czhazha/dsh-ssh-workspace/releases) 下载对应本机系统的 tgz。建议先隔离 DSH_HOME 与 profile，不直接覆盖旧插件。此 fork 尚未发布 npm。
 
-### 上游历史验收记录（非本 fork rc.5 验收）
+### 上游历史验收记录（非本 fork 0.5.0 验收）
 
 插件版本 **0.4.0**，已实机验证 **DSH 0.2.2-rc.1**。Windows 桌面客户端已验证全量项目侧栏显示；独立 WSL 项目已验证远端文件、终端、附件、断开重连及全量 → 轻量 → 全量后原会话保留。Skill 同步也已通过真实 DSH / WSL 验证。Docker 已完成连接参数、认证、容器身份和界面回归，当前测试环境没有可用的 Docker daemon，尚未完成真实容器验收。0.3.2 进一步实测了环境分组、共享连接、逐项目模式往返、筛选影响范围和窄布局。0.3.3 重构管理界面与交互，远程执行、连接存储和路由逻辑未改动。0.4.0 新增插件内 SSH 主机指纹核对与信任流程，并让主机密钥错误直接指向该面板；主机密钥读取、`known_hosts` 写入、拒绝替换变更指纹的边界已有服务端回归测试，客户端面板有 UI 回归测试覆盖，尚未重新进行真实客户端验收。DSH 声明的兼容范围不等于所有版本都已测试。
 
@@ -132,7 +132,7 @@ cd dsh-ssh-workspace
 npm ci
 npm run check
 npm pack
-dsh plugin --profile web add ./dsh-ssh-workspaces-0.4.1.tgz
+dsh plugin --profile web add ./dsh-ssh-workspaces-0.5.0.tgz
 ```
 
 桌面客户端使用 `--profile desktop`。建议先用独立测试 profile，勿直接覆盖现有生产 profile。
@@ -189,4 +189,4 @@ WSL 中需要 Python 3 和 Bash。全量模式首次连接还需要下载 Node /
 
 同窗远程项目的交互参考了 [ZCode](https://github.com/zai-org/ZCode)。项目基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的插件机制开发，轻量 SSH 可搭配 [SSHFS-Win](https://github.com/winfsp/sshfs-win) 使用。
 
-Fork 0.4.1 新增 SSH 宿主 sudo Docker（密码认证），独立输入 sudo 密码。密码只在进程内保存，SSH 不申请 PTY，认证后才转发容器输入；不支持 requiretty 或自定义 PAM 交互，管理员授权仍是前提。
+Fork 0.4.1 新增 SSH 宿主 sudo Docker（密码认证），独立输入 sudo 密码。密码只在进程内保存，SSH 不申请 PTY，认证后才转发容器输入；不支持 requiretty 或自定义 PAM 交互，管理员授权仍是前提。Fork 0.5.0 适配 DSH 0.3.0-rc.1，并修复从 git 安装、远程路由和 Client Workspace 列表刷新；仍使用 DSH 0.2.x 时请继续使用 0.4.1。

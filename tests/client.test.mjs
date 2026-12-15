@@ -79,7 +79,7 @@ async function mount({ respond, initialSaved = [], hostPaths, navigate } = {}) {
         if (result !== undefined) return result
       }
       switch (method) {
-        case 'status': return { ok: true, value: { pluginVersion: manifest.version, verifiedDshVersion: '0.2.2-rc.1', targetDshVersion: '0.2.2-rc.5', platform: 'win32', workspaces: [...saved] } }
+        case 'status': return { ok: true, value: { pluginVersion: manifest.version, verifiedDshVersion: '0.2.2-rc.1', targetDshVersion: '0.3.0-rc.1', platform: 'win32', workspaces: [...saved] } }
         case 'wsl/list': return { ok: true, value: ['Ubuntu-22.04'] }
         case 'browse': return { ok: true, value: { path: input.path, directories: ['subproject'] } }
         case 'test': return { ok: true, value: { path: input.target.remotePath, home: '/home/test', user: 'test', platform: 'Linux', python: '3.10.12' } }
@@ -573,7 +573,7 @@ test('Docker supports context discovery, a separate SSH engine identity, and lig
     assert.equal(sudoTest.target.sudo, 'password')
     assert.equal(sudoTest.credentials.sudoPassword, 'synthetic-sudo-password')
     assert.equal(sudoTest.target.sudoPassword, undefined)
-    assert.match(document.querySelector('.dsh-ssh__version').textContent, /适配 DSH 0\.2\.2-rc\.5/)
+    assert.match(document.querySelector('.dsh-ssh__version').textContent, /适配 DSH 0\.3\.0-rc\.1/)
     await click(document.querySelector('input[type="radio"][value="light"]'))
     await input('localPath', 'D:\\shared-demo')
     await click(button('添加到工作区'))

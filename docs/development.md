@@ -17,7 +17,7 @@ npm pack
 从仓库根目录把本地包安装到测试 profile：
 
 ```sh
-dsh plugin --profile your-test-profile add ./dsh-ssh-workspaces-0.4.1.tgz
+dsh plugin --profile your-test-profile add ./dsh-ssh-workspaces-0.5.0.tgz
 ```
 
 测试前应通过独立 `DSH_HOME` 配置隔离数据目录，并启动同名 profile。不要直接修改正在使用的桌面 profile 来做安装试验。
@@ -67,7 +67,7 @@ DSH 当前未提供项目标题装饰插槽，远程图标由独立 DOM 适配�
 
 浏览器入口使用 DSH 的 `window.__ModuleLoader__.load` 包装，React 由宿主加载。测试必须检查实际发布的经典脚本，不能只测试 TypeScript 源码或 ESM 导入。
 
-本 fork 的兼容目标见 `package.json` 的 `dsh.engines.dsh` 与 `src/types.ts` 的 `TARGET_DSH_VERSION`，当前为 **0.2.2-rc.5**。全量后端固定安装此版本，不自动跟随 npm 最新版本。`VERIFIED_DSH_VERSION` 仍记录上游 rc.1 实机基准；rc.5 的真实后端与客户端验收结果单独记录。
+本 fork 的兼容目标见 `package.json` 的顶层 `engines.dsh` 与 `src/types.ts` 的 `TARGET_DSH_VERSION`，当前为 **0.3.0-rc.1**；0.4.1 是最后一个固定 **0.2.2-rc.5** 的版本。全量后端固定安装 `package.json` devDependencies 中声明的版本，不自动跟随 npm 最新版本。`VERIFIED_DSH_VERSION` 仍记录上游 0.2.2-rc.1 实机基准；0.3.0-rc.1 的真实远程验收结果单独记录。
 
 扩大版本范围之前，先验证原生 RPC、Client Module、Sidebar Panel、二进制附件和 Remote Mux 行为，再同步 README 与使用指南。
 
@@ -79,7 +79,7 @@ DSH 当前未提供项目标题装饰插槽，远程图标由独立 DOM 适配�
 ~/.local/share/dsh-ssh-workspaces/
   bootstrap.lock
   node-v24.12.0-linux-x64/       # 系统 Node 不满足要求时安装；另支持 arm64
-  dsh-0.2.2-rc.5/
+  dsh-0.3.0-rc.1/
     node_modules/
     installed.ok
     backend.json
@@ -136,6 +136,10 @@ Docker 当前只有连接边界、认证复用、完整 ID、停止容器拒绝�
 npm 包的 `repository` 已指向本仓库，目录会自动关联 npm 安装源，不应在市场 YAML 中添加未支持的 `npm` 字段。
 
 Windows CI 使用原生 Windows Python 执行元数据、路径、SSH 参数、UI 等测试；需要 Linux 进程组、信号与管道的测试在无 WSL 的 Windows runner 上显式跳过，并在 Linux CI 完整执行。Docker 冒烟测试使用与宿主 runner 相同 UID/GID 的非 root 容器用户验证 0600 挂载探针，不放宽探针权限。
+
+## Fork 0.5.0 验收与发布
+
+2026-12-15：0.5.0 适配 DSH 0.3.0-rc.1（兼容范围 `>=0.3.0-rc.1 <0.4.0-0`）；0.2.x 用户应继续使用 0.4.1。维护者反馈已在真实远程 DSH 0.3.0-rc.1 上验证运行中新增项目与会话列表刷新；发布流水线仍要求 Windows/Linux CI 与真实 Docker 后端冒烟全部通过后才创建 release。其余桌面、WSL 或 SSH 认证组合仍需按实际环境验证。
 
 ## Fork 0.4.1 验收与发布
 
